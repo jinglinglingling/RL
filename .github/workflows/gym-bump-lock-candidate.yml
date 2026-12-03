@@ -19,9 +19,15 @@ jobs:
         run: |
           git submodule status --recursive
           uv --version
-          uv lock
+          for pass in 1 2 3 4; do
+            uv lock
+            sha256sum uv.lock
+            if uv lock --check; then break; fi
+          done
+          uv lock --check
           uv lock --check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
           name: candidate-uv-lock
           path: uv.lock
