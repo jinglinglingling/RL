@@ -1,0 +1,29 @@
+name: Resolve next Gym lock (fork scratch)
+on:
+  push:
+    branches: [linglinj/scratch-gym-d4e89c7-lock]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.repository == 'jinglinglingling/RL'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86
+      - name: Generate and check the lock with the candidate submodules
+        run: |
+          git submodule status --recursive
+          uv --version
+          uv lock
+          uv lock --check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-uv-lock
+          path: uv.lock
+          if-no-files-found: error
+          retention-days: 2
