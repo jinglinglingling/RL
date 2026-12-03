@@ -15,6 +15,16 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86
+      - name: Probe a hypothetical Bridge metadata update (scratch only)
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("3rdparty/Megatron-Bridge-workspace/Megatron-Bridge/pyproject.toml")
+          old = '"hydra-core>=1.3.4,<1.4"'
+          text = p.read_text()
+          assert text.count(old) == 1
+          p.write_text(text.replace(old, '"hydra-core==1.4.0rc3"'))
+          PY
       - name: Generate and check the lock with the candidate submodules
         run: |
           git submodule status --recursive
@@ -26,10 +36,11 @@ jobs:
           done
           uv lock --check
           uv lock --check
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: candidate-uv-lock
-          path: uv.lock
-          if-no-files-found: error
-          retention-days: 2
+      - name: Export every actual image actor environment (diagnostic, not a release lock)
+        run: |
+          python nemo_rl/distributed/actor_environments.py all | cut -f3 | sort -u |
+            while read -r flags; do
+              read -ra extras <<< "$flags"
+              echo "Checking $flags"
+              uv export --frozen --offline --no-hashes --no-dev "${extras[@]}" >/dev/null || exit 1
+            done
