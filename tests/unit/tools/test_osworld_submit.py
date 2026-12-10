@@ -344,3 +344,164 @@ def test_ray_sub_attach_helper_uses_container_workdir() -> None:
     assert "scontrol show job" not in source
     assert "--container-name=ray-head --container-workdir=$CONTAINER_CWD" in source
     assert "--container-name=ray-worker --container-workdir=$CONTAINER_CWD" in source
+
+
+def _run_submit_preflight(
+    tmp_path: Path, **settings: str
+) -> subprocess.CompletedProcess[str]:
+    submit_script = REPO_ROOT / "examples/nemo_gym/osworld_v2/submit.sh"
+    env_file = tmp_path / "submit.env"
+    env_file.write_text(
+        "".join(f"{name}={shlex.quote(value)}\n" for name, value in settings.items())
+    )
+    return subprocess.run(
+        ["bash", str(submit_script), str(env_file)],
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    "driver,expected",
+    [
+        ("driver.sh", "requires OSWORLD_SANDBOX_PROVIDER=opensandbox for training"),
+        ("eval_driver.sh", "Required variable is unset: CONTAINER"),
+    ],
+)
+def test_molt_provider_guard_only_applies_to_training(
+    tmp_path: Path, driver: str, expected: str
+) -> None:
+    result = _run_submit_preflight(
+        tmp_path,
+        OSWORLD_DRIVER_SCRIPT=driver,
+        OSWORLD_SANDBOX_PROVIDER="agentenv",
+        OSWORLD_EVAL_MODE="sft",
+    )
+    assert result.returncode == 2
+    assert expected in result.stderr
+
+
+@pytest.mark.parametrize("mode", ["sft", "checkpoint"])
+@pytest.mark.parametrize(
+    "provider,config,requires_config",
+    [
+        pytest.param("agentenv", None, True, id="agentenv-unset"),
+        pytest.param("agentenv", "", True, id="agentenv-empty"),
+        pytest.param("agentenv", "agentenv.yaml", False, id="agentenv-explicit"),
+        pytest.param("opensandbox", None, False, id="opensandbox-default"),
+    ],
+)
+def test_submit_eval_config_preflight(
+    tmp_path: Path,
+    mode: str,
+    provider: str,
+    config: str | None,
+    requires_config: bool,
+) -> None:
+    container = str(tmp_path / "missing.sqsh")
+    settings = {
+        "OSWORLD_DRIVER_SCRIPT": "eval_driver.sh",
+        "OSWORLD_EVAL_MODE": mode,
+        "OSWORLD_SANDBOX_PROVIDER": provider,
+        "CONTAINER": container,
+        "NANO_OMNI_MODEL_NAME": str(tmp_path),
+        "NANO_OMNI_CHAT_TEMPLATE": str(tmp_path),
+        "SLURM_ACCOUNT": "test",
+        "SLURM_PARTITION": "test",
+        "OSWORLD_RESULTS_ROOT": str(tmp_path),
+        "OSWORLD_GRPO_VAL_DATA": str(tmp_path),
+        "OSWORLD_EVAL_CHECKPOINT_DIR": str(tmp_path),
+    }
+    if provider == "agentenv":
+        settings.update(
+            AGENTENV_URL="https://example.invalid",
+            AGENTENV_API_KEY="placeholder",
+            AGENTENV_TEMPLATE="placeholder",
+        )
+    else:
+        settings["OPENSANDBOX_BASE_URL"] = "https://example.invalid"
+    if config is not None:
+        settings["OSWORLD_EVAL_CONFIG"] = config
+
+    result = _run_submit_preflight(tmp_path, **settings)
+
+    assert result.returncode == 2
+    expected = (
+        "Required variable is unset: OSWORLD_EVAL_CONFIG"
+        if requires_config
+        else f"Required file does not exist: {container}"
+    )
+    assert expected in result.stderr
+
+
+@pytest.mark.parametrize(
+    "extra_settings",
+    [
+        pytest.param({}, id="standard-evaluators-default"),
+        pytest.param(
+            {"OSWORLD_RLVR_FUNCTIONS_ROOT": "EXISTING_DIR"},
+            id="frozen-evaluators-only",
+        ),
+        pytest.param(
+            {
+                "OSWORLD_RLVR_FUNCTIONS_ROOT": "EXISTING_DIR",
+                "OSWORLD_EVALUATOR_TOOLS_ROOT": "EXISTING_DIR",
+            },
+            id="frozen-and-tools",
+        ),
+    ],
+)
+def test_fr_submit_uses_bundled_harness_without_external_inputs(
+    tmp_path: Path, extra_settings: dict[str, str]
+) -> None:
+    container = str(tmp_path / "missing.sqsh")
+    settings = {
+        "OSWORLD_RECIPE": "flashreinforce-b32n4",
+        "OSWORLD_SANDBOX_PROVIDER": "agentenv",
+        "CONTAINER": container,
+        "NANO_OMNI_MODEL_NAME": str(tmp_path),
+        "NANO_OMNI_CHAT_TEMPLATE": str(tmp_path),
+        "SLURM_ACCOUNT": "test",
+        "SLURM_PARTITION": "test",
+        "OSWORLD_RESULTS_ROOT": str(tmp_path),
+        "AGENTENV_URL": "https://example.invalid",
+        "AGENTENV_API_KEY": "placeholder",
+        "AGENTENV_TEMPLATE": "placeholder",
+        "OSWORLD_GRPO_TRAIN_DATA": str(tmp_path),
+    }
+    for key, value in extra_settings.items():
+        settings[key] = str(tmp_path) if value == "EXISTING_DIR" else value
+    result = _run_submit_preflight(tmp_path, **settings)
+    assert result.returncode == 2
+    assert f"Required file does not exist: {container}" in result.stderr
+
+
+def test_fr_submit_validates_optional_evaluator_paths_when_set(tmp_path: Path) -> None:
+    container = tmp_path / "container.sqsh"
+    container.write_bytes(b"placeholder")
+    chat_template = tmp_path / "chat_template.jinja"
+    chat_template.write_text("")
+    train_data = tmp_path / "train.jsonl"
+    train_data.write_text("{}\n")
+    missing_funcs = tmp_path / "missing_funcs"
+    result = _run_submit_preflight(
+        tmp_path,
+        OSWORLD_RECIPE="flashreinforce-b32n4",
+        OSWORLD_SANDBOX_PROVIDER="agentenv",
+        CONTAINER=str(container),
+        NANO_OMNI_MODEL_NAME=str(tmp_path),
+        NANO_OMNI_CHAT_TEMPLATE=str(chat_template),
+        SLURM_ACCOUNT="test",
+        SLURM_PARTITION="test",
+        OSWORLD_RESULTS_ROOT=str(tmp_path),
+        AGENTENV_URL="https://example.invalid",
+        AGENTENV_API_KEY="placeholder",
+        AGENTENV_TEMPLATE="placeholder",
+        OSWORLD_GRPO_TRAIN_DATA=str(train_data),
+        OSWORLD_RLVR_FUNCTIONS_ROOT=str(missing_funcs),
+    )
+    assert result.returncode == 2
+    assert f"Required directory does not exist: {missing_funcs}" in result.stderr
