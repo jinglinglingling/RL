@@ -29,7 +29,7 @@ def test_osworld_submit_mount_covers_segment_logs(
     tmp_path: Path, external_series: bool
 ) -> None:
     checkout = tmp_path / "checkout"
-    scripts_path = Path("examples/nemo_gym/osworld_v2")
+    scripts_path = Path("examples/nemo_gym/osworld_v1")
     scripts = checkout / scripts_path
     scripts.mkdir(parents=True)
     for name in (
@@ -200,7 +200,7 @@ fi
         return subprocess.run(
             [
                 "bash",
-                str(REPO_ROOT / "examples/nemo_gym/osworld_v2/prepare_gym_agent.sh"),
+                str(REPO_ROOT / "examples/nemo_gym/osworld_v1/prepare_gym_agent.sh"),
             ],
             env={
                 "PATH": f"{bin_dir}:{os.defpath}",

@@ -53,7 +53,7 @@ fi
 
 OSWORLD_DRIVER_SCRIPT="${OSWORLD_DRIVER_SCRIPT:-driver.sh}"
 OSWORLD_NUM_NODES="${OSWORLD_NUM_NODES:-4}"
-OSWORLD_JOB_NAME="${OSWORLD_JOB_NAME:-osw-v2-b8k8}"
+OSWORLD_JOB_NAME="${OSWORLD_JOB_NAME:-osw-v1-b8k8}"
 case "$OSWORLD_DRIVER_SCRIPT" in
   driver.sh|eval_driver.sh) ;;
   *)
@@ -181,7 +181,7 @@ OSWORLD_RESULTS_ROOT="$(readlink -f "$OSWORLD_RESULTS_ROOT")"
 export OSWORLD_RESULTS_ROOT
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-run_name="${OSWORLD_RUN_NAME:-${OSWORLD_RUN_PREFIX:-osworld-v2-molt-b8k8}-$timestamp}"
+run_name="${OSWORLD_RUN_NAME:-${OSWORLD_RUN_PREFIX:-osworld-v1-cc-b8k8}-$timestamp}"
 if [[ "$run_name" == */* ]]; then
   echo "OSWORLD_RUN_NAME must not contain '/': $run_name" >&2
   exit 2
@@ -313,7 +313,7 @@ export MOUNTS
 MOUNTS="$(IFS=,; echo "${mount_specs[*]}")"
 export GPUS_PER_NODE=8
 export NUM_NODES="$OSWORLD_NUM_NODES"
-export OSWORLD_EXECUTION_ROOT=/opt/nemo-rl/examples/nemo_gym/osworld_v2
+export OSWORLD_EXECUTION_ROOT=/opt/nemo-rl/examples/nemo_gym/osworld_v1
 export OSWORLD_DRIVER_VENV="${OSWORLD_DRIVER_VENV:-/opt/ray_venvs/nemo_rl.models.generation.vllm.vllm_worker_async.VllmAsyncGenerationWorker}"
 export RAY_CLI="$OSWORLD_DRIVER_VENV/bin/ray"
 export CONTAINER_WORKDIR="${OSWORLD_CONTAINER_WORKDIR:-/opt/nemo-rl}"

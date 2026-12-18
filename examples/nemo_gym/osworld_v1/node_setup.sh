@@ -59,7 +59,7 @@ if ray_version < (2, 58):
     raise RuntimeError(f"Expected Ray >=2.58, found {ray.__version__}")
 
 print(
-    "osworld-v2-node-preflight-ok",
+    "osworld-v1-node-preflight-ok",
     Path(nemo_rl.__file__).resolve(),
     Path(nemo_gym.__file__).resolve(),
     Path(transfer_queue.__file__).resolve(),
@@ -76,7 +76,7 @@ plugin_path = (
 )
 ReasoningParserManager.import_reasoning_parser(plugin_path)
 ParserManager.get_reasoning_parser("nano_v3")
-print("osworld-v2-reasoning-parser-preflight-ok", plugin_path)
+print("osworld-v1-reasoning-parser-preflight-ok", plugin_path)
 PY
 
 cd "$OSWORLD_RL_ROOT"
@@ -108,7 +108,7 @@ resolved = OmegaConf.to_container(load_config(config_path), resolve=True)
 if not isinstance(resolved, dict):
     raise TypeError("OSWorld evaluation recipe did not resolve to a mapping")
 MasterConfig(**resolved)
-print("osworld-v2-eval-config-ok", config_path)
+print("osworld-v1-eval-config-ok", config_path)
 PY
 else
   # The driver validates the resolved training config with all launch overrides.
