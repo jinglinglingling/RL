@@ -11,9 +11,9 @@ and dataset preparation).
 - `env.example`: template environment file for cluster paths, Slurm settings, and OpenSandbox credentials.
 - `submit.sh` / `submit_eval.sh`: Slurm wrappers around top-level `ray.sub` with dry-run mount validation, segment directory management, and optional job chaining.
 - `runtime_env.sh`: exports container paths, runtime libraries, and Python/uv locations inside the container.
-- `node_setup.sh`: per-node preflight checks (Python, Ray, RL/Gym import provenance, resolved recipe validation).
+- `node_setup.sh`: per-node preflight checks (Python, Ray, RL/Gym import provenance, training files or resolved evaluation config).
 - `prepare_gym_agent.sh`: synchronizes and verifies cached NeMo Gym component venvs (`osworld_agent`, `vllm_model`, `legacy_agent`).
-- `driver.sh` / `eval_driver.sh`: container driver entry points invoked by `ray.sub` for training and evaluation.
+- `driver.sh` / `eval_driver.sh`: container driver entry points invoked by `ray.sub` for training and evaluation. Training uses `examples/run_single_controller.py --config examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_checkpoint.yaml` so the standard driver validates the configuration once with all launch overrides.
 
 ## 1. Obtain the qualified container
 

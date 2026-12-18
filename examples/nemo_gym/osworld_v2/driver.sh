@@ -149,6 +149,6 @@ if [[ -n "${OSWORLD_LOGPROB_MAX_PHYSICAL_ROWS_PER_DISPATCH:-}" ]]; then
 fi
 
 exec "$OSWORLD_DRIVER_PYTHON" \
-  examples/nemo_gym/launch_osworld_v2_cc.py \
-  --molt-b8k8-checkpoint \
+  examples/run_single_controller.py \
+  --config examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_checkpoint.yaml \
   "${OVERRIDES[@]}"

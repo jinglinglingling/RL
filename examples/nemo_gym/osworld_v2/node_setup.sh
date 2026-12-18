@@ -18,8 +18,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$SCRIPT_DIR/runtime_env.sh"
 
-test -f "$OSWORLD_RL_ROOT/examples/nemo_gym/launch_osworld_v2_cc.py"
-test -f "$OSWORLD_RL_ROOT/examples/run_grpo.py"
 test -f "nemo_rl/models/generation/vllm/reasoning_parsers/nano_v3_reasoning_parser.py"
 test -f "$OSWORLD_GYM_ROOT/resources_servers/osworld/app.py"
 test -f "$OSWORLD_GYM_ROOT/responses_api_agents/osworld_agent/app.py"
@@ -83,19 +81,20 @@ PY
 
 cd "$OSWORLD_RL_ROOT"
 if [[ -n "${OSWORLD_EVAL_MODE:-}" ]]; then
+  test -f examples/nemo_gym/run_grpo_nemo_gym.py
   case "$OSWORLD_EVAL_MODE" in
     sft)
-      eval_config=examples/nemo_gym/grpo_nemotron_omni_30ba3b_osworld_v2_inference_v1_parity.yaml
+      eval_config=examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_eval_sft.yaml
       ;;
     checkpoint)
-      eval_config=examples/nemo_gym/grpo_nemotron_omni_30ba3b_osworld_v2_checkpoint_inference_v1_parity.yaml
+      eval_config=examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_eval_checkpoint.yaml
       ;;
     *)
       echo "OSWORLD_EVAL_MODE must be sft or checkpoint" >&2
       exit 2
       ;;
   esac
-  "$OSWORLD_DRIVER_PYTHON" - "$eval_config" <<'PY'
+  "$OSWORLD_DRIVER_PYTHON" - "${OSWORLD_EVAL_CONFIG:-$eval_config}" <<'PY'
 import sys
 
 from omegaconf import OmegaConf
@@ -112,9 +111,7 @@ MasterConfig(**resolved)
 print("osworld-v2-eval-config-ok", config_path)
 PY
 else
-  "$OSWORLD_DRIVER_PYTHON" \
-    examples/nemo_gym/launch_osworld_v2_cc.py \
-    --molt-b8k8-checkpoint \
-    --validate-only \
-    "grpo.max_num_steps=${OSWORLD_GRPO_MAX_STEPS:-300}"
+  # The driver validates the resolved training config with all launch overrides.
+  test -f examples/run_single_controller.py
+  test -f examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_checkpoint.yaml
 fi

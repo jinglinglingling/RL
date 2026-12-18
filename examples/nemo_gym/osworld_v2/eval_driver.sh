@@ -22,11 +22,11 @@ cd "$OSWORLD_RL_ROOT"
 
 case "${OSWORLD_EVAL_MODE:-}" in
   sft)
-    CONFIG="${OSWORLD_EVAL_CONFIG:-examples/nemo_gym/grpo_nemotron_omni_30ba3b_osworld_v2_inference_v1_parity.yaml}"
+    CONFIG="${OSWORLD_EVAL_CONFIG:-examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_eval_sft.yaml}"
     ;;
   checkpoint)
     : "${OSWORLD_EVAL_CHECKPOINT_DIR:?}"
-    CONFIG="${OSWORLD_EVAL_CONFIG:-examples/nemo_gym/grpo_nemotron_omni_30ba3b_osworld_v2_checkpoint_inference_v1_parity.yaml}"
+    CONFIG="${OSWORLD_EVAL_CONFIG:-examples/nemo_gym/osworld_nano_omni_30ba3b_opensandbox_eval_checkpoint.yaml}"
     ;;
   *)
     echo "OSWORLD_EVAL_MODE must be sft or checkpoint" >&2
